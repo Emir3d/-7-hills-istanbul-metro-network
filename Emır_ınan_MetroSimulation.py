@@ -18,7 +18,7 @@ class MetroAgi:
         self.hatlar: Dict[str, List[Istasyon]] = defaultdict(list)
 
     def istasyon_ekle(self, idx: str, ad: str, hat: str) -> None:
-        if id not in self.istasyonlar:
+        if idx not in self.istasyonlar:
             istasyon = Istasyon(idx, ad, hat)
             self.istasyonlar[idx] = istasyon
             self.hatlar[hat].append(istasyon)
@@ -30,30 +30,37 @@ class MetroAgi:
         istasyon2.komsu_ekle(istasyon1, sure)
     
     def en_az_aktarma_bul(self, baslangic_id: str, hedef_id: str) -> Optional[List[Istasyon]]:
-        """BFS algoritması kullanarak en az aktarmalı rotayı bulur"""
+        """En az aktarmalı rotayı bulur (aktarma sayısına göre öncelikli arama)"""
         if baslangic_id not in self.istasyonlar or hedef_id not in self.istasyonlar:
             return None
         
         baslangic = self.istasyonlar[baslangic_id]
         hedef = self.istasyonlar[hedef_id]
 
-        queue = deque([(baslangic, [baslangic], baslangic.hat, 0)])   #bu komut satırında kuruk oluşturuldu. (collections.deque kullanarak bir kuyruk oluşturun)
-        ziyaret_edildi = {baslangic.idx: 0}
+        # Önce aktarma sayısına, eşitlikte durak sayısına göre sıralanan öncelik kuyruğu.
+        # Düz kuyruk, hedefe ilk varan yolu döndürdüğü için daha çok aktarmalı rota verebiliyordu.
+        sayac = 0
+        queue = [(0, 0, sayac, baslangic, [baslangic])]
+        en_iyi = {baslangic.idx: (0, 0)}
 
-        while queue: # queue = kuruk  # Kuyruk boş olmadığı sürece devam etmesi için döngü ekliyoruz.
-            mevcut, yol, hat, aktarmalar = queue.popleft()
+        while queue:
+            aktarmalar, durak, _, mevcut, yol = heapq.heappop(queue)
 
             if mevcut == hedef:
                 return [ist.ad for ist in yol]
 
+            if (aktarmalar, durak) > en_iyi[mevcut.idx]:
+                continue
+
             for komsu, _ in mevcut.komsular:
-                yeni_aktarma = aktarmalar + (1 if komsu.hat != hat else 0)
+                yeni = (aktarmalar + (1 if komsu.hat != mevcut.hat else 0), durak + 1)
 
-                if komsu.idx not in ziyaret_edildi or yeni_aktarma < ziyaret_edildi[komsu.idx]:
-                    ziyaret_edildi[komsu.idx] = yeni_aktarma
-                    queue.append((komsu, yol + [komsu], komsu.hat, yeni_aktarma))
+                if komsu.idx not in en_iyi or yeni < en_iyi[komsu.idx]:
+                    en_iyi[komsu.idx] = yeni
+                    sayac += 1
+                    heapq.heappush(queue, (yeni[0], yeni[1], sayac, komsu, yol + [komsu]))
 
-        return None       
+        return None
 
     def en_hizli_rota_bul(self, baslangic_id: str, hedef_id: str) -> Optional[Tuple[List[Istasyon], int]]:
         """A* algoritması kullanarak en hızlı rotayı bulur"""

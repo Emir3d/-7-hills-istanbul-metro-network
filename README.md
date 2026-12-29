@@ -150,8 +150,8 @@ Ek kod : <br/>
 
         tekrar = input("\nYeni bir rota hesaplamak ister misiniz? (E/H): ").strip().lower()
         if tekrar != 'e':
-           print("\n Program sonlandırıldı.")
-        break
+            print("\n Program sonlandırıldı.")
+            break
 
 
   
